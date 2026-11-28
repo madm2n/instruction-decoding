@@ -1,4 +1,5 @@
 mod args;
+mod decoder;
 mod reader;
 use owo_colors::OwoColorize;
 use std::io;
@@ -11,13 +12,8 @@ fn main() {
     );
 
     let reader = reader::Reader::new(args.filepath.clone());
-    match reader.read(|instruction| {
-        println!(
-            "{} {}",
-            format!("{:08b}", instruction[0]).green(),
-            format!("{:08b}", instruction[1]).bright_blue(),
-        );
-    }) {
+    let mut decoder = decoder::Decoder::new();
+    match reader.read(|instruction| decoder.decode(instruction)) {
         Ok(()) => {}
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
             eprintln!(
