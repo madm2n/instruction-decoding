@@ -159,3 +159,58 @@ impl Decoder {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mov_byte(d: bool, w: bool) -> u8 {
+        ((OpCode::mov as u8) << 2) | (d as u8) << 1 | w as u8
+    }
+
+    #[test]
+    fn parses_mov_fields() {
+        let inst = Instruction::parse([mov_byte(false, true), 0b00_011_000]).unwrap();
+        assert_eq!(inst.OPCODE, OpCode::mov);
+        assert!(!inst.D);
+        assert!(inst.W);
+        assert_eq!(inst.REG, Register::bx);
+        assert_eq!(inst.R_M, Register::ax);
+
+        assert!(Instruction::parse([0b100011_00, 0x00]).is_err());
+    }
+
+    #[test]
+    fn maps_every_register_code() {
+        for (code, byte, word) in [
+            (0b000, "al", "ax"),
+            (0b001, "cl", "cx"),
+            (0b010, "dl", "dx"),
+            (0b011, "bl", "bx"),
+            (0b100, "ah", "sp"),
+            (0b101, "ch", "bp"),
+            (0b110, "dh", "si"),
+            (0b111, "bh", "di"),
+        ] {
+            assert_eq!(Register::new(code, false).unwrap().name(), byte);
+            assert_eq!(Register::new(code, true).unwrap().name(), word);
+        }
+    }
+
+    #[test]
+    fn d_bit_selects_destination() {
+        let modrm = 0b00_000_001;
+        let inst = Instruction::parse([mov_byte(true, false), modrm]).unwrap();
+        assert_eq!(inst.operands(), ("al", "cl"));
+
+        let inst = Instruction::parse([mov_byte(false, false), modrm]).unwrap();
+        assert_eq!(inst.operands(), ("cl", "al"));
+    }
+
+    #[test]
+    fn decodes_known_and_unknown_without_panic() {
+        let mut decoder = Decoder::new();
+        decoder.decode([mov_byte(true, true), 0b00_000_001]);
+        decoder.decode([0b100011_00, 0xFF]);
+    }
+}
