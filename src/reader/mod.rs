@@ -48,3 +48,78 @@ impl Reader {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Creates a temp file with the given bytes, returns its path.
+    /// Caller-flavored simplicity: one file per test, removed at the end.
+    fn temp_file(name: &str, bytes: &[u8]) -> String {
+        let path = std::env::temp_dir().join(format!("reader_test_{name}.bin"));
+        std::fs::write(&path, bytes).unwrap();
+        path.to_str().unwrap().to_owned()
+    }
+
+    #[test]
+    fn reads_whole_instructions() {
+        let path = temp_file("basic", &[0x90, 0x90, 0xAB, 0xCD]);
+        let reader = Reader::new(path.clone());
+
+        let mut got = Vec::new();
+        let result = reader.read(|instruction| got.push(instruction));
+
+        assert!(result.is_ok());
+        assert_eq!(got, vec![[0x90, 0x90], [0xAB, 0xCD]]);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn empty_file_yields_nothing() {
+        let path = temp_file("empty", &[]);
+        let reader = Reader::new(path.clone());
+
+        let mut count = 0;
+        let result = reader.read(|_| count += 1);
+
+        assert!(result.is_ok());
+        assert_eq!(count, 0);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn odd_size_is_an_error() {
+        let path = temp_file("odd", &[0x90, 0x90, 0x11]);
+        let reader = Reader::new(path.clone());
+
+        let mut count = 0;
+        let result = reader.read(|_| count += 1);
+
+        // Complete instructions before the stray byte are still delivered.
+        assert_eq!(count, 1);
+        let err = result.unwrap_err();
+        assert!(err.to_string().contains("trailing partial instruction"));
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn missing_file_is_not_found() {
+        let reader = Reader::new("/definitely/not/a/real/file.bin".to_owned());
+
+        let result = reader.read(|_| panic!("callback should not be called"));
+
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::NotFound);
+    }
+
+    #[test]
+    fn callback_is_called_once_per_instruction() {
+        let path = temp_file("count", &[0; 10]);
+        let reader = Reader::new(path.clone());
+
+        let mut count = 0;
+        reader.read(|_| count += 1).unwrap();
+
+        assert_eq!(count, 5);
+        std::fs::remove_file(path).unwrap();
+    }
+}
