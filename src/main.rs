@@ -1,7 +1,7 @@
 mod args;
+mod reader;
 use owo_colors::OwoColorize;
-use std::fs::File;
-use std::io::{self, BufReader, Read};
+use std::io;
 
 fn main() {
     let args = args::Arguments::new();
@@ -10,36 +10,30 @@ fn main() {
         args.filepath.cyan(),
     );
 
-    let file = match File::open(&args.filepath) {
-        Ok(file) => file,
+    let reader = reader::Reader::new(args.filepath.clone());
+    match reader.read(|instruction| {
+        println!(
+            "{} {}",
+            format!("{:08b}", instruction[0]).green(),
+            format!("{:08b}", instruction[1]).bright_blue(),
+        );
+    }) {
+        Ok(()) => {}
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {
+            eprintln!(
+                "{} No such file `{}`",
+                "error".red().bold(),
+                args.filepath.cyan(),
+            );
+            std::process::exit(2);
+        }
         Err(err) => {
             eprintln!(
-                "{} Failed to open `{}`: {err}",
+                "{} Failed to read `{}`: {err}",
                 "error".red().bold(),
-                args.filepath.cyan()
+                args.filepath.cyan(),
             );
-            return;
-        }
-    };
-    let mut reader = BufReader::new(file);
-    let mut instruction: [u8; 2] = [0; 2];
-
-    loop {
-        match reader.read_exact(&mut instruction) {
-            Ok(()) => {
-                println!(
-                    "{} {}",
-                    format!("{:08b}", instruction[0]).green(),
-                    format!("{:08b}", instruction[1]).bright_blue(),
-                );
-            }
-            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => {
-                break;
-            }
-            Err(e) => {
-                eprintln!("{} File read error: {e}", "error".red().bold());
-                std::process::exit(1);
-            }
+            std::process::exit(1);
         }
     }
 }
