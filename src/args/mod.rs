@@ -6,7 +6,7 @@ use clap::Parser;
 pub struct Arguments {
     /// Path to the binary to decode
     #[arg(value_name = "FILE")]
-    pub filename: String,
+    pub filepath: String,
 }
 
 impl Arguments {
@@ -20,13 +20,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_filename() {
+    fn parses_filepath() {
         let args = Arguments::try_parse_from(["decoder", "data.bin"]).unwrap();
-        assert_eq!(args.filename, "data.bin");
+        assert_eq!(args.filepath, "data.bin");
     }
 
     #[test]
-    fn missing_filename_is_an_error() {
+    fn missing_filepath_is_an_error() {
         let res = Arguments::try_parse_from(["decoder"]);
         assert!(res.is_err());
     }
