@@ -1,9 +1,10 @@
 # instruction-decoding
 
-An x86 instruction decoder in Rust, built while working through
-[Performance-Aware Programming](https://computerenhance.com/programming). It
-reads a flat binary of 16-bit machine code and prints each instruction it
-recognises, falling back to a raw `db` dump for the rest.
+An x86 instruction decoder in Rust, built while working through the
+[Performance-Aware Programming](https://www.computerenhance.com/p/table-of-contents)
+series by Casey Muratori. It reads a flat binary of 16-bit machine code and
+prints each instruction it recognises, falling back to a raw `db` dump for the
+rest.
 
 ```sh
 nasm -f bin -o listing_0038 asm/listing_0038_many_register_mov.asm
@@ -30,8 +31,9 @@ byte 0, `D` and `W` flags in bits 1 and 0, REG/R_M 3-bit codes in byte 1). `W`
 picks byte (`al`…`bh`) or word (`ax`…`di`) registers; `D` picks the destination.
 
 The MOD bits are ignored and instructions are always read as 2 bytes, so memory
-operands and immediates are misdecoded or missed. `asm/` holds the copyrighted
-course listings and is gitignored — assemble your own binaries to decode.
+operands and immediates are misdecoded or missed. `asm/` holds the homework
+listings from [cmuratori/computer_enhance](https://github.com/cmuratori/computer_enhance)
+and is gitignored — assemble your own binaries to decode.
 
 ```sh
 cargo test
