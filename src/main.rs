@@ -1,4 +1,6 @@
+mod args;
+
 fn main() {
-    println!("Hello, world!");
-    println!("Hello, world!");
+    let args = args::Arguments::new();
+    println!("The file is {}", args.filename);
 }
