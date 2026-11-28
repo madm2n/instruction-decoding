@@ -21,14 +21,13 @@ impl TryFrom<u8> for Opcode {
 }
 
 struct Instruction {
-    bytes: [u8; 2],
     opcode: Opcode,
 }
 
 impl Instruction {
     fn parse(bytes: [u8; 2]) -> Result<Self, ()> {
         let opcode = Opcode::try_from(bytes[0] >> 2)?;
-        Ok(Self { bytes, opcode })
+        Ok(Self { opcode })
     }
 }
 
@@ -43,8 +42,8 @@ impl Decoder {
                 Opcode::mov => println!(
                     "{} {{}} | {}, {}",
                     "mov".yellow().bold(),
-                    format!("{:08b}", inst.bytes[0]).green(),
-                    format!("{:08b}", inst.bytes[1]).bright_blue(),
+                    format!("{:08b}", bytes[0]).green(),
+                    format!("{:08b}", bytes[1]).bright_blue(),
                 ),
             },
             Err(()) => println!(
