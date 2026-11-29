@@ -49,27 +49,32 @@ enum Register {
 }
 
 impl Register {
-    fn new(code: u8, w: bool) -> Result<Self, ()> {
-        let index = ((w as u8) << 3) | (code & 0b111);
-        match index {
-            i if i == Self::al as u8 => Ok(Self::al),
-            i if i == Self::cl as u8 => Ok(Self::cl),
-            i if i == Self::dl as u8 => Ok(Self::dl),
-            i if i == Self::bl as u8 => Ok(Self::bl),
-            i if i == Self::ah as u8 => Ok(Self::ah),
-            i if i == Self::ch as u8 => Ok(Self::ch),
-            i if i == Self::dh as u8 => Ok(Self::dh),
-            i if i == Self::bh as u8 => Ok(Self::bh),
-            i if i == Self::ax as u8 => Ok(Self::ax),
-            i if i == Self::cx as u8 => Ok(Self::cx),
-            i if i == Self::dx as u8 => Ok(Self::dx),
-            i if i == Self::bx as u8 => Ok(Self::bx),
-            i if i == Self::sp as u8 => Ok(Self::sp),
-            i if i == Self::bp as u8 => Ok(Self::bp),
-            i if i == Self::si as u8 => Ok(Self::si),
-            i if i == Self::di as u8 => Ok(Self::di),
-            _ => Err(()),
-        }
+    // Indexed by the 3-bit code from the ModR/M byte. Each table must list all
+    // eight variants for its width.
+    const BYTE: [Register; 8] = [
+        Self::al,
+        Self::cl,
+        Self::dl,
+        Self::bl,
+        Self::ah,
+        Self::ch,
+        Self::dh,
+        Self::bh,
+    ];
+    const WORD: [Register; 8] = [
+        Self::ax,
+        Self::cx,
+        Self::dx,
+        Self::bx,
+        Self::sp,
+        Self::bp,
+        Self::si,
+        Self::di,
+    ];
+
+    fn new(code: u8, w: bool) -> Self {
+        let table = if w { Self::WORD } else { Self::BYTE };
+        table[(code & 0b111) as usize]
     }
 
     fn name(self) -> &'static str {
@@ -110,8 +115,8 @@ impl Instruction {
         let opcode = OpCode::try_from(bytes[0] >> 2)?;
         let d = (bytes[0] & 0b0000_0010) != 0;
         let w = (bytes[0] & 0b0000_0001) != 0;
-        let reg = Register::new((bytes[1] >> 3) & 0b111, w)?;
-        let r_m = Register::new(bytes[1] & 0b111, w)?;
+        let reg = Register::new((bytes[1] >> 3) & 0b111, w);
+        let r_m = Register::new(bytes[1] & 0b111, w);
         Ok(Self {
             OPCODE: opcode,
             D: d,
@@ -188,9 +193,27 @@ mod tests {
             (0b110, "dh", "si"),
             (0b111, "bh", "di"),
         ] {
-            assert_eq!(Register::new(code, false).unwrap().name(), byte);
-            assert_eq!(Register::new(code, true).unwrap().name(), word);
+            assert_eq!(Register::new(code, false).name(), byte);
+            assert_eq!(Register::new(code, true).name(), word);
         }
+    }
+
+    #[test]
+    fn register_tables_follow_isa_discriminants() {
+        // the table order must agree with the declared encodings, otherwise
+        // `code & 0b111` silently maps to the wrong register
+        for code in 0..8u8 {
+            let i = usize::from(code);
+            assert_eq!(Register::BYTE[i] as u8, code);
+            assert_eq!(Register::WORD[i] as u8, 8 + code);
+        }
+    }
+
+    #[test]
+    fn register_ignores_high_bits_of_code() {
+        // only the low 3 bits select a register
+        assert_eq!(Register::new(0b111_1010, false), Register::dl);
+        assert_eq!(Register::new(0b111_1010, true), Register::dx);
     }
 
     #[test]
