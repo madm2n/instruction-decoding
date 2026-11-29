@@ -1,7 +1,5 @@
 use owo_colors::OwoColorize;
 
-pub struct Decoder {}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[allow(non_camel_case_types)] // `mov` on purpose: ISA mnemonics are lowercase
 enum OpCode {
@@ -132,31 +130,25 @@ impl Instruction {
     }
 }
 
-impl Decoder {
-    pub fn new() -> Self {
-        Decoder {}
-    }
-
-    pub fn decode(&mut self, bytes: [u8; 2]) {
-        match Instruction::parse(bytes) {
-            Ok(inst) => match inst.OPCODE {
-                OpCode::mov => {
-                    let (dst, src) = inst.operands();
-                    println!(
-                        "{} {}, {}",
-                        inst.OPCODE.name().yellow().bold(),
-                        dst.cyan(),
-                        src.cyan(),
-                    );
-                }
-            },
-            Err(()) => println!(
-                "{} {}, {}",
-                "db".red().bold(),
-                format!("{:08b}", bytes[0]).green(),
-                format!("{:08b}", bytes[1]).bright_blue(),
-            ),
-        }
+pub fn decode(bytes: [u8; 2]) {
+    match Instruction::parse(bytes) {
+        Ok(inst) => match inst.OPCODE {
+            OpCode::mov => {
+                let (dst, src) = inst.operands();
+                println!(
+                    "{} {}, {}",
+                    inst.OPCODE.name().yellow().bold(),
+                    dst.cyan(),
+                    src.cyan(),
+                );
+            }
+        },
+        Err(()) => println!(
+            "{} {}, {}",
+            "db".red().bold(),
+            format!("{:08b}", bytes[0]).green(),
+            format!("{:08b}", bytes[1]).bright_blue(),
+        ),
     }
 }
 
@@ -168,6 +160,10 @@ mod tests {
         ((OpCode::mov as u8) << 2) | (d as u8) << 1 | w as u8
     }
 
+    fn unknown_byte() -> u8 {
+        0b100011 << 2
+    }
+
     #[test]
     fn parses_mov_fields() {
         let inst = Instruction::parse([mov_byte(false, true), 0b00_011_000]).unwrap();
@@ -177,7 +173,7 @@ mod tests {
         assert_eq!(inst.REG, Register::bx);
         assert_eq!(inst.R_M, Register::ax);
 
-        assert!(Instruction::parse([0b100011_00, 0x00]).is_err());
+        assert!(Instruction::parse([unknown_byte(), 0x00]).is_err());
     }
 
     #[test]
@@ -209,8 +205,7 @@ mod tests {
 
     #[test]
     fn decodes_known_and_unknown_without_panic() {
-        let mut decoder = Decoder::new();
-        decoder.decode([mov_byte(true, true), 0b00_000_001]);
-        decoder.decode([0b100011_00, 0xFF]);
+        decode([mov_byte(true, true), 0b00_000_001]);
+        decode([unknown_byte(), 0xFF]);
     }
 }

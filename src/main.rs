@@ -12,8 +12,7 @@ fn main() {
     );
 
     let reader = reader::Reader::new(args.filepath.clone());
-    let mut decoder = decoder::Decoder::new();
-    match reader.read(|instruction| decoder.decode(instruction)) {
+    match reader.read(decoder::decode) {
         Ok(()) => {}
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
             eprintln!(
